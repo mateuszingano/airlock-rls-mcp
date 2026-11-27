@@ -1,5 +1,7 @@
 # Airlock RLS MCP — Supabase leak checks inside your AI coding agent
 
+[![mateuszingano/airlock-rls-mcp MCP server](https://glama.ai/mcp/servers/mateuszingano/airlock-rls-mcp/badges/score.svg)](https://glama.ai/mcp/servers/mateuszingano/airlock-rls-mcp)
+
 > Let Cursor, Claude Code, or any MCP client **check a Supabase app for leaks while it builds it.** It catches the most common vibe-coding footgun: a `service_role` key shipped to the browser, and Row Level Security that's off or wide open.
 
 The engine is [Airlock RLS](https://github.com/mateuszingano/airlock-rls) (`npm i airlock-rls`), the CI gate for Supabase RLS. This package is a thin MCP wrapper around it.
