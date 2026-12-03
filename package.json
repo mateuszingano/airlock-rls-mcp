@@ -46,7 +46,7 @@
   "license": "MIT",
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
-    "airlock-rls": "^0.6.0",
+    "airlock-rls": "^0.7.0",
     "zod": "^4.6.7"
   },
   "repository": {

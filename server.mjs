@@ -7,7 +7,8 @@
 // results are the ones in tools.mjs — unchanged across eras.
 
 import { fileURLToPath } from 'node:url'
-import { McpServer, fromJsonSchema } from '@modelcontextprotocol/server'
+import { McpServer, fromJsonSchema, inputRequired, acceptedContent, CLIENT_CAPABILITIES_META_KEY } from '@modelcontextprotocol/server'
+import * as z from 'zod/v4'
 import { loadSkills } from '@modelcontextprotocol/server/ext/skills/node'
 import { TOOLS, SERVER_INFO, callTool } from './tools.mjs'
 import { MONITOR_TOOLS } from './monitor.mjs'
@@ -41,10 +42,41 @@ export function buildServer() {
       // The audits run in the background for a client that declared the Tasks
       // extension; everyone else gets the synchronous result, as always.
       async (args, ctx) =>
-        TASK_TOOLS.has(tool.name) && clientWantsTasks(ctx)
-          ? startTask(tool.name, args ?? {})
-          : callTool(tool.name, args ?? {})
+        !TASK_TOOLS.has(tool.name) ? callTool(tool.name, args ?? {})
+        : clientWantsTasks(ctx) ? startTask(tool.name, args ?? {})
+        : auditAskingForSchema(tool.name, args ?? {}, ctx)
     )
   }
   return server
+}
+
+// ── Elicitation: "which schema?" ──
+// An audit of a schema with no tables or policies (the engine's nothing_audited
+// finding — tables living in another schema, a typo) is the one moment worth a
+// question. A 2026-07-28 client that declared elicitation is asked, mid-call,
+// which schema to audit (multi round-trip: it retries the same call with the
+// answer). Anyone else gets the ordinary result, which already says so.
+
+const SCHEMA_ANSWER = z.object({
+  schema: z.string().min(1).max(63).meta({ title: 'Schema to audit', description: 'Postgres schema holding your tables, e.g. public' }),
+})
+
+function clientCanElicit(ctx) {
+  return Boolean(ctx?.mcpReq?.envelope?.[CLIENT_CAPABILITIES_META_KEY]?.elicitation)
+}
+
+const nothingAudited = (result) => JSON.stringify(result?.structuredContent ?? {}).includes('"nothing_audited"')
+
+async function auditAskingForSchema(name, args, ctx) {
+  const answer = acceptedContent(ctx?.mcpReq?.inputResponses, 'schema', SCHEMA_ANSWER)
+  const result = await callTool(name, answer ? { ...args, schema: answer.schema.trim() } : args)
+  if (answer || !clientCanElicit(ctx) || !nothingAudited(result)) return result
+  return inputRequired({
+    inputRequests: {
+      schema: inputRequired.elicit({
+        message: `Schema "${args.schema || 'public'}" has no tables or policies to audit. Which schema holds your tables?`,
+        requestedSchema: SCHEMA_ANSWER,
+      }),
+    },
+  })
 }

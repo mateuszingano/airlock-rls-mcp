@@ -48,7 +48,7 @@ const CTA = [
   'That was a one-shot check of your public frontend, right now.',
   '• Free gate (CI): blocks a leak on every deploy.',
   '• Airlock Monitor (paid): checks your database every hour and emails you when a new exposure drifts in between deploys — the changes CI never sees (a policy edited by hand, an out-of-band migration, RLS switched off in prod).',
-  'No cron to wire up — paste a read-only connection string → https://airlock-monitor.vercel.app/?utm_source=mcp&utm_medium=referral&utm_campaign=airlock-rls-mcp',
+  'No cron to wire up — paste a read-only connection string → https://monitor.shipsealed.com/?utm_source=mcp&utm_medium=referral&utm_campaign=airlock-rls-mcp',
 ].join('\n')
 
 export const TOOLS = [

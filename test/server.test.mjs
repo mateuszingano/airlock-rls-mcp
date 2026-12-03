@@ -79,6 +79,43 @@ test('the auditoria-rls skill is served to a client that reads skills', async ()
 })
 
 const DB = process.env.AIRLOCK_TEST_DB_URL
+
+test('an empty schema makes the server ask which one to audit (elicitation)', { skip: !DB && 'set AIRLOCK_TEST_DB_URL to run' }, async () => {
+  const { default: pg } = await import('pg')
+  const db = new pg.Client({ connectionString: DB })
+  await db.connect()
+  const asked = []
+  try {
+    await db.query(`
+      drop schema if exists airlock_mcp_empty cascade; create schema airlock_mcp_empty;
+      drop schema if exists airlock_mcp_app cascade; create schema airlock_mcp_app;
+      create table airlock_mcp_app.no_rls (id int primary key);
+    `)
+    const client = new Client({ name: 'airlock-test', version: '0' }, { versionNegotiation: { mode: { pin: '2026-07-28' } }, capabilities: { elicitation: {} } })
+    client.setRequestHandler('elicitation/create', async (request) => {
+      asked.push(request.params.message)
+      return { action: 'accept', content: { schema: 'airlock_mcp_app' } }
+    })
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: ['index.mjs'], cwd: ROOT, stderr: 'ignore' }))
+    clients.push(client)
+    const r = await client.callTool({ name: 'audit_supabase_rls', arguments: { db_url: DB, schema: 'airlock_mcp_empty' } })
+    assert.equal(asked.length, 1)
+    assert.match(asked[0], /airlock_mcp_empty/)
+    assert.equal(r.structuredContent.schema, 'airlock_mcp_app') // re-ran on the answered schema
+    assert.ok(r.structuredContent.findings.some((f) => f.kind === 'rls_disabled'))
+  } finally {
+    await db.query('drop schema if exists airlock_mcp_empty cascade; drop schema if exists airlock_mcp_app cascade').catch(() => {})
+    await db.end()
+  }
+})
+
+test('a client without elicitation gets the plain result for an empty schema', async () => {
+  const client = await connect({ pin: '2026-07-28' })
+  clients.push(client)
+  // No database reachable here: what matters is that no question comes back.
+  const r = await client.callTool({ name: 'audit_supabase_rls', arguments: { db_url: 'postgresql://x:y@127.0.0.1:1/none' } })
+  assert.equal(r.isError, true)
+})
 test('audits a sample schema and finds the planted leaks', { skip: !DB && 'set AIRLOCK_TEST_DB_URL to run' }, async () => {
   const { default: pg } = await import('pg')
   const db = new pg.Client({ connectionString: DB })
