@@ -9,16 +9,20 @@
   },
   "main": "index.mjs",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "scripts": {
     "start": "node index.mjs",
-    "smoke": "node smoke.mjs"
+    "smoke": "node smoke.mjs",
+    "test": "node smoke.mjs && node --test --test-concurrency=1 test/"
   },
   "files": [
     "index.mjs",
+    "server.mjs",
+    "tools.mjs",
     "monitor.mjs",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "server.json"
   ],
@@ -39,7 +43,9 @@
   },
   "license": "MIT",
   "dependencies": {
-    "airlock-rls": "^0.6.0"
+    "@modelcontextprotocol/server": "^2.4.0",
+    "airlock-rls": "^0.6.0",
+    "zod": "^4.6.7"
   },
   "repository": {
     "type": "git",
@@ -48,5 +54,9 @@
   "homepage": "https://shipsealed.com/?utm_source=npm&utm_medium=referral&utm_campaign=airlock-rls-mcp",
   "bugs": {
     "url": "https://github.com/mateuszingano/airlock-rls-mcp/issues"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
+    "pg": "^8.23.1"
   }
 }

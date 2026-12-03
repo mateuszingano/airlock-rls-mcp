@@ -65,7 +65,7 @@ try {
   send({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'audit_supabase_rls', arguments: {} } })
   const call = await waitForId(3)
   check(call.result?.isError === true, 'tools/call returns isError for missing db_url')
-  check(/db_url is required/i.test(call.result?.content?.[0]?.text || ''), 'error message names the missing arg')
+  check(/db_url/i.test(call.result?.content?.[0]?.text || ''), 'error message names the missing arg') // SDK validation wording since 0.3.0
 
   // get_findings error path: no db_url.
   send({ jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'get_findings', arguments: {} } })
