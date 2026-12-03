@@ -14,7 +14,7 @@
   "scripts": {
     "start": "node index.mjs",
     "smoke": "node smoke.mjs",
-    "test": "node smoke.mjs && node --test --test-concurrency=1 test/server.test.mjs"
+    "test": "node smoke.mjs && node --test --test-concurrency=1 test/server.test.mjs test/tasks.test.mjs"
   },
   "files": [
     "index.mjs",

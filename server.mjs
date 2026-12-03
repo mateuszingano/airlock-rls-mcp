@@ -11,6 +11,7 @@ import { McpServer, fromJsonSchema } from '@modelcontextprotocol/server'
 import { loadSkills } from '@modelcontextprotocol/server/ext/skills/node'
 import { TOOLS, SERVER_INFO, callTool } from './tools.mjs'
 import { MONITOR_TOOLS } from './monitor.mjs'
+import { installTasks, clientWantsTasks, TASK_TOOLS } from './tasks.mjs'
 
 /** Every tool, in a fixed order (the spec asks for deterministic tools/list). */
 export const ALL_TOOLS = [...TOOLS, ...MONITOR_TOOLS]
@@ -28,6 +29,7 @@ export const SKILLS = await loadSkills(fileURLToPath(new URL('./skills', import.
 export function buildServer() {
   const server = new McpServer(SERVER_INFO)
   SKILLS?.attach(server)
+  const startTask = installTasks(server, callTool)
   for (const tool of ALL_TOOLS) {
     server.registerTool(
       tool.name,
@@ -36,7 +38,12 @@ export function buildServer() {
         // The JSON Schemas the tools always had: same arguments in every era.
         inputSchema: fromJsonSchema(tool.inputSchema),
       },
-      async (args) => callTool(tool.name, args ?? {})
+      // The audits run in the background for a client that declared the Tasks
+      // extension; everyone else gets the synchronous result, as always.
+      async (args, ctx) =>
+        TASK_TOOLS.has(tool.name) && clientWantsTasks(ctx)
+          ? startTask(tool.name, args ?? {})
+          : callTool(tool.name, args ?? {})
     )
   }
   return server
