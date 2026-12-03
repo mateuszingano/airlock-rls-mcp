@@ -34,7 +34,13 @@ Auth settings and Edge Functions code aren't in the database catalog, so they're
 
 ### Hosted Monitor (needs an API key)
 
-These tools talk to the [Airlock Monitor](https://shipsealed.com) REST API. Get an API key from the Monitor dashboard.
+These tools talk to the [Airlock Monitor](https://monitor.shipsealed.com) REST API. Create a key in the Monitor dashboard (**API keys**, at the bottom) and set it once in your MCP client config, so it never passes through the conversation:
+
+```json
+"airlock": { "command": "npx", "args": ["-y", "airlock-rls-mcp"], "env": { "AIRLOCK_API_KEY": "amk_…" } }
+```
+
+Each tool also takes an `api_key` argument, which wins over the environment when given. Runs you start count toward your plan's on-demand runs.
 
 **`list_monitor_projects`** — list the Supabase projects connected to your Monitor account.
 
@@ -67,16 +73,33 @@ claude mcp add airlock -- npx -y airlock-rls-mcp
 
 Then ask the agent things like *"scan https://myapp.com for an exposed Supabase key"*, *"audit the RLS on this database"*, *"explain the rls_disabled finding"*, *"generate the fix for permissive_true on my profiles table"*, or *"run a Monitor check on my project and show the findings"* and it calls the tools.
 
+## MCP 2.0 (protocol 2026-07-28)
+
+Since 0.3.0 the server speaks both MCP eras from the same process, on the official MCP TypeScript SDK v2:
+
+- **2025-era clients** (they open with `initialize`, like Cursor and Claude Desktop today) work exactly as before: same ten tools, same arguments, same results.
+- **2026-07-28 clients** discover the server with `server/discover` and get two extras, each one only if the client declares it:
+  - **Skill `auditoria-rls`** ([Skills extension](https://modelcontextprotocol.io/extensions/skills/overview)) — the method that comes with the tools: when to audit, the order to run the tools in, how to rank findings P0/P1/P2, the traps that leak with RLS on, and the rule to audit staging, not production, unless you say so.
+  - **Background audits** ([Tasks extension](https://modelcontextprotocol.io/extensions/tasks/overview)) — `audit_supabase_rls` and `get_findings` return a task handle right away and the client polls for the result, so a big schema doesn't block the agent. Clients without the extension get the same tools, synchronous.
+  - **"Which schema?"** (elicitation) — when an audit finds no tables or policies in the schema it was given (your tables live in another schema, or a typo), a client that supports elicitation is asked which schema to audit, and the audit re-runs there. Other clients get the result as before, which says nothing was audited.
+
+Which clients support which extension changes fast; see the official [extension support matrix](https://modelcontextprotocol.io/extensions/client-matrix). A client that supports neither still gets every tool.
+
+Nothing to configure: the same `npx -y airlock-rls-mcp` serves every client.
+
+
 ## Requirements
 
-Node.js 18 or newer.
+Node.js 20 or newer (since 0.3.0; required by the MCP SDK v2).
 
 ## Develop
 
 ```bash
 npm install
-npm run smoke   # starts the server and checks all tools are advertised
+npm test   # smoke.mjs (2025-era client) + the 2026-07-28 client, skills and tasks tests
 ```
+
+The audit test needs a throwaway Postgres in `AIRLOCK_TEST_DB_URL` (e.g. `docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=postgres postgres:17`); without it that one test is skipped.
 
 ## More
 

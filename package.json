@@ -1,6 +1,6 @@
 {
   "name": "airlock-rls-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "mcpName": "io.github.mateuszingano/airlock-rls-mcp",
   "description": "MCP server for Airlock — let an AI coding agent (Cursor, Claude) scan a deployed site for an exposed Supabase service_role key and audit Row Level Security, mid-build. Catches the #1 vibe-coding leak.",
   "type": "module",
@@ -9,16 +9,22 @@
   },
   "main": "index.mjs",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "scripts": {
     "start": "node index.mjs",
-    "smoke": "node smoke.mjs"
+    "smoke": "node smoke.mjs",
+    "test": "node smoke.mjs && node --test --test-concurrency=1 test/server.test.mjs test/tasks.test.mjs"
   },
   "files": [
     "index.mjs",
+    "server.mjs",
+    "tools.mjs",
+    "tasks.mjs",
     "monitor.mjs",
+    "skills",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "server.json"
   ],
@@ -39,7 +45,9 @@
   },
   "license": "MIT",
   "dependencies": {
-    "airlock-rls": "^0.6.0"
+    "@modelcontextprotocol/server": "^2.4.0",
+    "airlock-rls": "^0.7.0",
+    "zod": "^4.6.7"
   },
   "repository": {
     "type": "git",
@@ -48,5 +56,9 @@
   "homepage": "https://shipsealed.com/?utm_source=npm&utm_medium=referral&utm_campaign=airlock-rls-mcp",
   "bugs": {
     "url": "https://github.com/mateuszingano/airlock-rls-mcp/issues"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
+    "pg": "^8.23.1"
   }
 }

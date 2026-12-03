@@ -1,13 +1,26 @@
 // Airlock Monitor — hosted API tools for the MCP server.
 //
-// These tools talk to the Airlock Monitor REST API (future). They let an AI
+// These tools talk to the Airlock Monitor REST API (/api/v1). They let an AI
 // coding agent list projects, trigger runs, read findings and download signed
 // attestations without leaving the editor.
 //
-// The API routes are designed but NOT yet deployed — this module is the
-// client-side contract so the MCP wrapper is ready when the server ships.
+// The key (amk_…) comes from the Monitor dashboard's "API keys" section. Set it
+// once as AIRLOCK_API_KEY in the MCP client's config so it never passes through
+// the conversation; an api_key argument still works and wins when given.
 
-const DEFAULT_BASE = 'https://app.shipsealed.com'
+const DEFAULT_BASE = 'https://monitor.shipsealed.com'
+
+/** The API key for this call: the argument, or AIRLOCK_API_KEY from the environment. */
+function apiKeyFor(args) {
+  const key = (typeof args?.api_key === 'string' && args.api_key.trim()) || process.env.AIRLOCK_API_KEY?.trim()
+  if (!key) {
+    throw new Error(
+      'No Monitor API key. Create one in the Airlock Monitor dashboard (API keys) and set it as ' +
+        'AIRLOCK_API_KEY in your MCP client config — or pass api_key.'
+    )
+  }
+  return key
+}
 
 async function apiCall(method, path, { apiKey, baseUrl, body } = {}) {
   const base = (baseUrl || DEFAULT_BASE).replace(/\/$/, '')
@@ -39,7 +52,7 @@ async function apiCall(method, path, { apiKey, baseUrl, body } = {}) {
 
 const API_KEY_PROP = {
   type: 'string',
-  description: 'Airlock Monitor API key (starts with amk_).',
+  description: 'Airlock Monitor API key (starts with amk_). Optional when AIRLOCK_API_KEY is set in the MCP server environment (preferred: the key then never passes through the conversation).',
 }
 const BASE_URL_PROP = {
   type: 'string',
@@ -58,7 +71,7 @@ export const MONITOR_TOOLS = [
         api_key: API_KEY_PROP,
         base_url: BASE_URL_PROP,
       },
-      required: ['api_key'],
+      required: [],
     },
   },
   {
@@ -76,7 +89,7 @@ export const MONITOR_TOOLS = [
         },
         base_url: BASE_URL_PROP,
       },
-      required: ['api_key', 'project_id'],
+      required: ['project_id'],
     },
   },
   {
@@ -94,7 +107,7 @@ export const MONITOR_TOOLS = [
         },
         base_url: BASE_URL_PROP,
       },
-      required: ['api_key', 'run_id'],
+      required: ['run_id'],
     },
   },
   {
@@ -112,7 +125,7 @@ export const MONITOR_TOOLS = [
         },
         base_url: BASE_URL_PROP,
       },
-      required: ['api_key', 'run_id'],
+      required: ['run_id'],
     },
   },
   {
@@ -131,7 +144,7 @@ export const MONITOR_TOOLS = [
         },
         base_url: BASE_URL_PROP,
       },
-      required: ['api_key', 'run_id'],
+      required: ['run_id'],
     },
   },
 ]
@@ -140,7 +153,7 @@ export const MONITOR_TOOLS = [
 
 async function handleListProjects(args) {
   const data = await apiCall('GET', '/api/v1/projects', {
-    apiKey: args.api_key,
+    apiKey: apiKeyFor(args),
     baseUrl: args.base_url,
   })
   const projects = Array.isArray(data) ? data : data.projects || []
@@ -155,7 +168,7 @@ async function handleListProjects(args) {
 
 async function handleStartRun(args) {
   const data = await apiCall('POST', '/api/v1/runs', {
-    apiKey: args.api_key,
+    apiKey: apiKeyFor(args),
     baseUrl: args.base_url,
     body: { project_id: args.project_id },
   })
@@ -172,7 +185,7 @@ async function handleStartRun(args) {
 
 async function handleGetRun(args) {
   const data = await apiCall('GET', `/api/v1/runs/${encodeURIComponent(args.run_id)}`, {
-    apiKey: args.api_key,
+    apiKey: apiKeyFor(args),
     baseUrl: args.base_url,
   })
   const status = data.status || 'unknown'
@@ -188,7 +201,7 @@ async function handleGetRun(args) {
 
 async function handleGetFindings(args) {
   const data = await apiCall('GET', `/api/v1/runs/${encodeURIComponent(args.run_id)}/findings`, {
-    apiKey: args.api_key,
+    apiKey: apiKeyFor(args),
     baseUrl: args.base_url,
   })
   const findings = Array.isArray(data) ? data : data.findings || []
@@ -212,7 +225,7 @@ async function handleGetFindings(args) {
 
 async function handleGetAttestation(args) {
   const data = await apiCall('GET', `/api/v1/runs/${encodeURIComponent(args.run_id)}/attestation`, {
-    apiKey: args.api_key,
+    apiKey: apiKeyFor(args),
     baseUrl: args.base_url,
   })
   const lines = [
@@ -230,7 +243,6 @@ async function handleGetAttestation(args) {
 }
 
 export async function callMonitorTool(name, args) {
-  if (!args?.api_key) throw new Error('api_key is required for Monitor tools.')
   switch (name) {
     case 'list_monitor_projects':
       return await handleListProjects(args)
