@@ -14,12 +14,13 @@
   "scripts": {
     "start": "node index.mjs",
     "smoke": "node smoke.mjs",
-    "test": "node smoke.mjs && node --test --test-concurrency=1 test/"
+    "test": "node smoke.mjs && node --test --test-concurrency=1 test/server.test.mjs"
   },
   "files": [
     "index.mjs",
     "server.mjs",
     "tools.mjs",
+    "skills",
     "monitor.mjs",
     "README.md",
     "CHANGELOG.md",

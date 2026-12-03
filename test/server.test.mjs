@@ -65,6 +65,19 @@ test('a tool call round-trips on the modern era', async () => {
   assert.match(r.content[0].text, /ENABLE ROW LEVEL SECURITY/i)
 })
 
+test('the auditoria-rls skill is served to a client that reads skills', async () => {
+  const { SkillsClient } = await import('@modelcontextprotocol/client/ext/skills')
+  const client = await connect({ pin: '2026-07-28' })
+  clients.push(client)
+  const skills = new SkillsClient(client)
+  const { skills: entries } = await skills.list()
+  const entry = entries.find((e) => e.frontmatter.name === 'auditoria-rls')
+  assert.ok(entry, `skills: ${entries.map((e) => e.frontmatter.name).join(', ')}`)
+  const manifest = await skills.read(entry)
+  assert.equal(manifest.verified, true)
+  assert.match(String(manifest.content ?? manifest.text ?? JSON.stringify(manifest)), /never production without a yes/i)
+})
+
 const DB = process.env.AIRLOCK_TEST_DB_URL
 test('audits a sample schema and finds the planted leaks', { skip: !DB && 'set AIRLOCK_TEST_DB_URL to run' }, async () => {
   const { default: pg } = await import('pg')
